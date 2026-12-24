@@ -1,0 +1,32 @@
+{
+  "name": "chatarchief",
+  "version": "1.0.0",
+  "description": "Bekijk je eigen Snapchat-export offline in één HTML-bestand",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "release": "vite build && node -e \"fs.copyFileSync('dist/chatarchief.html', 'chatarchief.html')\"",
+    "typecheck": "tsc --noEmit",
+    "testdata": "node scripts/maak-testdata.ts",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "^2.28.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

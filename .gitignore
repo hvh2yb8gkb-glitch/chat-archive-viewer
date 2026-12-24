@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# Nooit een echte export in git
+mydata*
+*.zip
+/prive/
+/testdata/
