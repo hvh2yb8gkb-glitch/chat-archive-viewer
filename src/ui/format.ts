@@ -3,6 +3,8 @@ import { locale } from '../i18n.ts';
 const make = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
 const long = make({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const month = make({ month: 'long', year: 'numeric' });
+const date = make({ day: 'numeric', month: 'long', year: 'numeric' });
+const longWeekday = make({ weekday: 'long' });
 const weekday = make({ weekday: 'short' });
 const short = make({ day: 'numeric', month: 'short' });
 const full = make({ day: 'numeric', month: 'short', year: 'numeric' });
@@ -19,6 +21,13 @@ const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 export function dayTitle(day: string): string {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   return capital(long.format(new Date(y, m - 1, d)));
+}
+
+/** Een dag als JJJJ-MM-DD in twee delen, om groot in beeld te zetten. */
+export function largeDay(day: string): { large: string; small: string } {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const value = new Date(y, m - 1, d);
+  return { large: date.format(value), small: capital(longWeekday.format(value)) };
 }
 
 /** Een maand als JJJJ-MM, voluit geschreven. */

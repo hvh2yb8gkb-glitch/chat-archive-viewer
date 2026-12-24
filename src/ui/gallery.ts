@@ -1,7 +1,8 @@
 import { groupByDate, mediaDay, type Media } from '../core/timeline.ts';
 import { t } from '../i18n.ts';
 import { el } from './dom.ts';
-import { dayTitle, monthTitle, number } from './format.ts';
+import { dayTitle, largeDay, monthTitle, number } from './format.ts';
+import { lastAt, Scrubber } from './scrubber.ts';
 import type { MediaStore } from './store.ts';
 import { Lazy, mediaLabel, mediaTile, voicePlayer } from './tile.ts';
 
@@ -22,6 +23,8 @@ export interface GalleryOptions {
  */
 export class Gallery {
   readonly node: HTMLElement;
+  /** Hoort naast `node` in de pagina. */
+  readonly scrubber: Scrubber;
   readonly #options: GalleryOptions;
   readonly #groups: Lazy;
   readonly #tiles: Lazy;
@@ -67,12 +70,33 @@ export class Gallery {
       for (const { grid, count } of grids) grid.style.minHeight = `${Math.ceil(count / columns) * (height + gap) - gap}px`;
     });
     this.#resize.observe(this.node);
+
+    // De hoogte van elke groep staat vast, dus hier kunnen we wel in pixels rekenen.
+    let starts: number[] = [];
+    const sections = [...this.node.querySelectorAll<HTMLElement>('section')];
+    const years = new Set(groups.map(g => g.date?.slice(0, 4)).filter(year => year !== undefined));
+    if (years.size > 1) this.node.classList.add('dated');
+    this.scrubber = new Scrubber({
+      scroller: this.node,
+      position: () => this.node.scrollTop / Math.max(1, this.node.scrollHeight - this.node.clientHeight),
+      go: at => { this.node.scrollTop = at * (this.node.scrollHeight - this.node.clientHeight); },
+      label: at => {
+        const date = groups[lastAt(starts, at * this.node.scrollHeight)]?.date;
+        return !date ? { large: t.undated } : by === 'month' ? { large: monthTitle(date) } : largeDay(date);
+      },
+      years: () => {
+        starts = sections.map(section => section.offsetTop);
+        if (years.size < 2) return [];
+        return [...years].map(year => ({ year, at: starts[groups.findIndex(g => g.date?.startsWith(year))]! / this.node.scrollHeight }));
+      },
+    });
   }
 
   get selection(): number[] { return this.#order.filter(id => this.#selection.has(id)); }
   clearSelection(): void { this.#select([...this.#selection], false); }
 
   close(): void {
+    this.scrubber.close();
     this.#resize.disconnect();
     this.#tiles.drop(this.node);
     this.#tiles.close();

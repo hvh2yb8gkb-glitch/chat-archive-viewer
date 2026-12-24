@@ -123,7 +123,7 @@ export function chatScreen({ work, readFile, showOverview, leaveExample, save }:
     const note = !memories.length && !listed ? t.noMemories
       : listed > files.length ? t.memoriesListed(number(listed), number(files.length)) : '';
     const gallery = new Gallery({ media: memories, store, name: t.memories, note, open: (items, index) => openViewer(items, index, store) });
-    main.replaceChildren(header(t.memories, t.mediaCounts(count('image'), count('video'))), el('div', { className: 'pane' }, gallery.node));
+    main.replaceChildren(header(t.memories, t.mediaCounts(count('image'), count('video'))), el('div', { className: 'pane' }, gallery.node, gallery.scrubber.node));
     screen = { conversation: null, reveal() {}, refresh() {}, restore() {}, close: () => gallery.close() };
   }
 
@@ -157,7 +157,7 @@ export function chatScreen({ work, readFile, showOverview, leaveExample, save }:
         },
       });
       bar.hidden = true;
-      pane.replaceChildren(gallery.node);
+      pane.replaceChildren(gallery.node, gallery.scrubber.node);
       main.replaceChildren(header(t.unlinked, t.mediaCounts(count('image'), count('video'), count('audio'))), pane, bar);
       // De hoogte van de groepen is pas na de eerste meting bekend.
       if (scroll) requestAnimationFrame(() => requestAnimationFrame(() => { gallery.node.scrollTop = scroll; }));
@@ -225,15 +225,16 @@ export function chatScreen({ work, readFile, showOverview, leaveExample, save }:
       if (show === Boolean(gallery)) return;
       if (show) {
         closeFind();
-        const { node } = gallery = new Gallery({ media: visual, store, name: `${t.photos}, ${name}`, open: openMedia });
-        pane.append(node);
+        const { node, scrubber } = gallery = new Gallery({ media: visual, store, name: `${t.photos}, ${name}`, open: openMedia });
+        pane.append(node, scrubber.node);
         if (scroll) requestAnimationFrame(() => requestAnimationFrame(() => { node.scrollTop = scroll; }));
       } else {
         gallery!.close();
         gallery!.node.remove();
+        gallery!.scrubber.node.remove();
         gallery = null;
       }
-      view.node.inert = show;
+      view.node.inert = view.scrubber.node.inert = show;
       snaps.hidden = show || !hasSnaps;
       photos.setAttribute('aria-pressed', String(show));
     }
@@ -265,7 +266,7 @@ export function chatScreen({ work, readFile, showOverview, leaveExample, save }:
       view = new ConversationView({ conversation, media: items, names: work, store, hideSnaps, openMedia, unlink });
       view.node.setAttribute('role', 'region');
       view.node.setAttribute('aria-label', name);
-      pane.replaceChildren(view.node);
+      pane.replaceChildren(view.node, view.scrubber.node);
       view.openAtEnd();
       snaps.setAttribute('aria-pressed', String(hideSnaps));
       dates.hidden = !view.days.size;

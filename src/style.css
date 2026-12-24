@@ -145,6 +145,20 @@ mark { border-radius: 3px; background: #ffe08f; color: #16181d; }
 .row.found { background: var(--found); outline: 4px solid var(--found); }
 .tiles { display: flex; flex-wrap: wrap; gap: 10px; padding: 5px 0; }
 
+/* Schuif op datum. Ze vervangt de schuifbalk van de browser, die een groot gesprek niet in zijn geheel kent. */
+.messages, .gallery { padding-right: 44px; scrollbar-width: none; }
+.messages::-webkit-scrollbar, .gallery::-webkit-scrollbar { display: none; }
+.messages.dated, .gallery.dated { padding-right: 78px; }
+.scrubber { position: absolute; top: 0; right: 0; bottom: 0; width: 32px; touch-action: none; user-select: none; cursor: pointer; }
+.thumb { position: absolute; right: 6px; display: grid; place-content: center; gap: 4px; width: 22px; height: 48px; margin-top: -24px; border-radius: 11px; background: var(--button); color: #fff; cursor: grab; }
+.scrubber:active .thumb { cursor: grabbing; }
+.year { position: absolute; right: 34px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; transform: translateY(-50%); pointer-events: none; }
+.bubble { position: absolute; right: 33px; z-index: 1; padding: 10px 20px; border-radius: 18px; background: var(--toast); color: #fff; text-align: right; white-space: nowrap; pointer-events: none; transform: translateY(-50%); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
+.scrubber[data-active] .bubble { opacity: 1; visibility: visible; }
+.bubble strong { display: block; font-size: 28px; font-weight: 800; line-height: 1.2; }
+.bubble span { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .bubble { transition: none; } }
+
 .find { display: flex; align-items: center; gap: 8px; padding: 10px 28px; border-bottom: 1px solid var(--line); }
 .find .search { flex: 1; min-width: 0; background: var(--panel); }
 .find .count { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -300,7 +314,9 @@ a { color: var(--other); }
   .title { min-width: 120px; }
   .actions { gap: 6px; }
   .actions .soft { padding: 0 11px; font-size: 14px; }
-  .messages, .gallery { padding: 4px 16px 20px; }
+  .messages, .gallery, .messages.dated, .gallery.dated { padding: 4px 36px 20px 16px; }
+  .year { display: none; }
+  .bubble strong { font-size: 24px; }
   .find { padding: 8px 12px; gap: 6px; }
   .selectbar { padding: 10px 12px; }
   .selectbar span { flex-basis: 100%; }

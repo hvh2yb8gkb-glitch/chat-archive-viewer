@@ -3,7 +3,8 @@ import { buildTimeline, chunk, daysIn, localDay, visualMedia, type Block, type E
 import type { Conversation } from '../core/types.ts';
 import { t } from '../i18n.ts';
 import { el } from './dom.ts';
-import { dayTitle, time } from './format.ts';
+import { dayTitle, largeDay, time } from './format.ts';
+import { lastAt, Scrubber } from './scrubber.ts';
 import type { MediaStore } from './store.ts';
 import { Lazy, mediaLabel, mediaTile, voicePlayer } from './tile.ts';
 
@@ -35,9 +36,14 @@ export class ConversationView {
   readonly node: HTMLElement;
   /** De dagen in dit gesprek, met het aantal berichten. */
   readonly days: Map<string, number>;
+  /** Hoort naast `node` in de pagina. */
+  readonly scrubber: Scrubber;
   readonly #options: ConversationOptions;
   readonly #lazy: Lazy;
   readonly #chunks: Block[][];
+  /** Het nummer van de eerste rij van elk stuk, en de dag van elke rij. */
+  readonly #starts: number[] = [];
+  readonly #rowDays: (string | null)[] = [];
   readonly #colors: Map<string, number>;
   readonly #visual: ReturnType<typeof visualMedia>;
   readonly #nodes = new Map<number, HTMLElement>();
@@ -50,12 +56,30 @@ export class ConversationView {
     this.#options = options;
     const blocks = buildTimeline(options.conversation, options.media, options.hideSnaps);
     this.#chunks = chunk(blocks, CHUNK_SIZE);
+    let day: string | null = null;
+    for (const blocks of this.#chunks) {
+      this.#starts.push(this.#rowDays.length);
+      for (const block of blocks) {
+        if (block.type === 'day') day = block.day;
+        else for (const _ of block.entries) this.#rowDays.push(day);
+      }
+    }
     this.#visual = visualMedia(blocks);
     this.days = daysIn(blocks);
     this.#colors = options.conversation.isGroup ? groupColors(options.conversation, GROUP_COLORS) : new Map();
     this.node = el('div', { className: 'messages', tabIndex: 0 });
     this.#lazy = new Lazy(this.node);
     this.node.addEventListener('scroll', () => this.#schedule(), { passive: true });
+    const years = this.#years();
+    if (years.length > 1) this.node.classList.add('dated');
+    this.scrubber = new Scrubber({
+      scroller: this.node, position: () => this.#fraction(), go: at => this.#go(at),
+      label: at => {
+        const day = this.#rowDays[Math.round(at * (this.#rowDays.length - 1))];
+        return day ? largeDay(day) : { large: t.undated };
+      },
+      years: () => years.length > 1 ? years : [],
+    });
     if (!blocks.length) this.node.append(el('p', { className: 'empty' }, t.empty));
   }
 
@@ -121,6 +145,45 @@ export class ConversationView {
     return time == null ? null : localDay(time);
   }
 
+  #years(): { at: number; year: string }[] {
+    const found = new Map<string, number>();
+    for (const [row, day] of this.#rowDays.entries()) {
+      const year = day?.slice(0, 4);
+      if (year && !found.has(year)) found.set(year, row / Math.max(1, this.#rowDays.length - 1));
+    }
+    return [...found].map(([year, at]) => ({ at, year }));
+  }
+
+  /**
+   * Hoe ver in het gesprek het beeld staat, geteld in berichten. Niet alles staat in de pagina, dus
+   * pixels zeggen niets. De rij die telt, schuift mee van de boven- naar de onderrand van het beeld.
+   */
+  #fraction(): number {
+    const { node } = this;
+    if (this.#first === 0 && node.scrollTop < 2) return 0;
+    if (this.#last === this.#chunks.length - 1 && node.scrollHeight - node.scrollTop - node.clientHeight < 2) return 1;
+    const view = node.getBoundingClientRect();
+    const end = this.#rowDays.length - 1;
+    const rows = node.querySelectorAll<HTMLElement>('[data-row]');
+    let low = 0;
+    for (let high = rows.length - 1; low < high;) {
+      const middle = (low + high) >> 1;
+      const row = rows[middle]!;
+      if (row.getBoundingClientRect().bottom > view.top + Number(row.dataset['row']) / end * view.height) high = middle;
+      else low = middle + 1;
+    }
+    return Number(rows[low]?.dataset['row'] ?? 0) / Math.max(1, end);
+  }
+
+  #go(at: number): void {
+    if (at >= 1) return this.openAtEnd();
+    const row = Math.round(at * (this.#rowDays.length - 1));
+    const chunk = lastAt(this.#starts, row);
+    if (chunk < this.#first || chunk > this.#last) this.#show(chunk);
+    if (at <= 0) this.#place(this.node.querySelector<HTMLElement>('.chunk')!, 40);
+    else this.#place(this.node.querySelector<HTMLElement>(`[data-row="${row}"]`)!, at * this.node.clientHeight);
+  }
+
   /** Zet iets op deze afstand van de bovenrand, of in het midden. */
   #place(target: HTMLElement, where: number | 'center'): void {
     const scroll = () => {
@@ -135,6 +198,7 @@ export class ConversationView {
   }
 
   close(): void {
+    this.scrubber.close();
     cancelAnimationFrame(this.#frame);
     this.#lazy.drop(this.node);
     this.#lazy.close();
@@ -187,13 +251,14 @@ export class ConversationView {
   }
 
   #render(at: number): HTMLElement {
+    let row = this.#starts[at]!;
     const node = el('div', { className: 'chunk' }, ...this.#chunks[at]!.map(block =>
-      block.type === 'day' ? el('h3', { className: 'day', data: { day: block.day } }, dayTitle(block.day)) : this.#group(block)));
+      block.type === 'day' ? el('h3', { className: 'day', data: { day: block.day } }, dayTitle(block.day)) : this.#group(block, () => row++)));
     this.#nodes.set(at, node);
     return node;
   }
 
-  #group({ from, me, entries }: Extract<Block, { type: 'group' }>): HTMLElement {
+  #group({ from, me, entries }: Extract<Block, { type: 'group' }>, nextRow: () => number): HTMLElement {
     const color = from === null ? 'unknown' : me ? 'me' : String(this.#colors.get(from) ?? 0);
     const body = el('div', { className: 'lines' });
     let shown = -Infinity;
@@ -202,15 +267,15 @@ export class ConversationView {
       // Het tijdstip staat bij het eerste bericht en telkens als er tien minuten voorbij zijn.
       const stamp = at !== null && at - shown >= 600_000;
       if (stamp) shown = at;
-      body.append(this.#row(entry, stamp));
+      body.append(this.#row(entry, stamp, nextRow()));
     }
     return el('section', { className: 'group', data: { color } },
       el('h4', {}, from === null ? entries.every(e => timeOf(e) !== null) ? t.unknownFrom : t.unknownSender : me ? t.me : this.#options.names.person(from)), body);
   }
 
-  #row(entry: Entry, stamp: boolean): HTMLElement {
+  #row(entry: Entry, stamp: boolean, number: number): HTMLElement {
     const { message, content } = entry;
-    const row = el('div', { className: 'row', data: { row: '', ...message !== null && { message: String(message) } } });
+    const row = el('div', { className: 'row', data: { row: String(number), ...message !== null && { message: String(message) } } });
     const body = el('div', { className: 'body' });
     if (content?.text) body.append(el('p', {}, content.text));
 

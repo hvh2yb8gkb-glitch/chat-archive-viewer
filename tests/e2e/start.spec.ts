@@ -211,6 +211,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await app.locator('.chat', { hasText: 'Lotte' }).click();
     await app.getByRole('button', { name: 'Zoek in dit gesprek' }).click();
     await check('gesprek');
+    await app.getByRole('slider').press('PageUp');
+    await expect(app.locator('.bubble')).toHaveCSS('opacity', '1');
+    await check('schuif');
     await app.getByRole('button', { name: 'Ga naar datum' }).click();
     await check('kalender');
     await app.keyboard.press('Escape');

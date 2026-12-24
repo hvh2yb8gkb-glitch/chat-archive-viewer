@@ -24,6 +24,8 @@ Het eerste deel (zonder `-2`, `-3` ...) mag niet ontbreken: daar zitten meestal 
 2. Sleep alle zips tegelijk in het vak, of klik op **Kies zips**. Pak ze liever niet uit: in de zips staan de juiste tijden, en die gaan bij het uitpakken soms verloren. Een uitgepakte map werkt wel, via **Kies map**.
 3. Na het inlezen zie je hoeveel er gevonden en gekoppeld is. Klik op **Bekijk chats**.
 
+Rechts in een gesprek, in de fotorasters en in Memories staat een schuif. Sleep eraan om snel door de jaren te gaan; de datum staat dan groot in beeld.
+
 Nog geen export? Klik op **Bekijk voorbeeld** voor verzonnen gesprekken.
 
 ### Hoe zeker is een koppeling?
@@ -90,7 +92,7 @@ Chat archive is a single HTML file that opens your own Snapchat "My Data" export
 **Download:** open [`chatarchief.html`](chatarchief.html) on this page and click *Download raw file*. That single file is the whole app, there is nothing to install.
 
 1. **Request your export** at accounts.snapchat.com under My Data. Turn on Export JSON Files, Chat History, Export Chat Media, User Information and Export your Memories, and choose All Time. Download every zip once Snapchat emails you.
-2. **Open it**: double-click the downloaded `chatarchief.html` and drop all zips on the page at once. There is no need to unpack them. The language follows your browser and can be switched at the bottom of the start screen.
+2. **Open it**: double-click the downloaded `chatarchief.html` and drop all zips on the page at once. There is no need to unpack them. Drag the slider on the right of a conversation or Memories to move through the years, with the date shown large. The language follows your browser and can be switched at the bottom of the start screen.
 3. **Build it** with Node.js 24 or later: `npm install`, then `npm run build` (output in `dist/`). Tests: `npm test` and `npm run test:e2e` (needs Microsoft Edge).
 
 Every photo or video shows how sure its link to a conversation is. Files without a reliable clue are listed under "Not matched" instead of being guessed. Tested in Microsoft Edge on Windows only.

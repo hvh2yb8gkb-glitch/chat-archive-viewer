@@ -197,6 +197,11 @@ test('scrolt vlot door 6.000 Memories met honderden video\'s', async ({ app }) =
   await app.setViewportSize({ width: 1900, height: 1000 });
   await openChats(app, zip(entries));
   await app.getByRole('button', { name: /^Memories/ }).click();
+  // 2022 telt maar een paar weken. In een laag venster maakt het plaats voor 2021.
+  await expect(app.locator('.year')).toHaveText(['2022', '2021', '2020', '2019', '2018']);
+  await app.setViewportSize({ width: 1900, height: 700 });
+  await expect(app.locator('.year')).toHaveText(['2021', '2020', '2019', '2018']);
+  await app.setViewportSize({ width: 1900, height: 1000 });
   // Alle video's in beeld krijgen een beeld, geen enkele valt uit.
   const visible = () => app.evaluate(() => {
     const view = document.querySelector('.gallery')!.getBoundingClientRect();

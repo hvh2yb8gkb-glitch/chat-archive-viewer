@@ -125,6 +125,7 @@ const nl = {
   otherMessage: (type: string) => type ? `Melding: ${type}` : 'Leeg bericht',
   unknownSender: 'Tijdstip en afzender onbekend',
   unknownFrom: 'Afzender onbekend',
+  scrub: 'Blader op datum',
   undated: 'Datum onbekend',
   cannotShow: 'Kan niet getoond worden',
   viewer: {
@@ -292,6 +293,7 @@ const en: typeof nl = {
   otherMessage: type => type ? `Notice: ${type}` : 'Empty message',
   unknownSender: 'Time and sender unknown',
   unknownFrom: 'Sender unknown',
+  scrub: 'Browse by date',
   undated: 'Date unknown',
   cannotShow: 'Cannot be shown',
   viewer: {
